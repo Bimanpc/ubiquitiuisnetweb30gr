@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ασύγχρονη vs Σύγχρονη Μετάδοση - Υπολογιστής</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 20px;
+      background: #0b1020;
+      color: #f4f4f4;
+    }
+    h1, h2 {
+      color: #ffe27a;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    .card {
+      border: 1px solid #394264;
+      border-radius: 8px;
+      padding: 16px;
+      background: #151a2f;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+    input {
+      width: 100%;
+      padding: 6px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      border: 1px solid #394264;
+      background: #0b1020;
+      color: #f4f4f4;
+    }
+    button {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: none;
+      background: #4f7cff;
+      color: #fff;
+      cursor: pointer;
+      margin-right: 6px;
+      margin-top: 4px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+    pre {
+      background: #0b1020;
+      padding: 10px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+    }
+    .small {
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .highlight {
+      color: #8df7a2;
+      font-weight: 600;
+    }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: #0b1020;
+      color: #f4f4f4;
+      border-radius: 4px;
+      border: 1px solid #394264;
+      padding: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Ασύγχρονη vs Σύγχρονη Μετάδοση</h1>
+  <p>
+    Σύγκριση αποδοτικότητας καναλιού επικοινωνίας με βάση παραμέτρους χαρακτήρα και block.
+    Μπορείς να ζητήσεις ανάλυση από LLM/AI στο κάτω μέρος.
+  </p>
+
+  <div class="container">
+    <div class="card">
+      <h2>Παράμετροι ασύγχρονης</h2>
+      <label>Data bits ανά χαρακτήρα
+        <input id="asyncDataBits" type="number" value="8" min="5" max="9" />
+      </label>
+      <label>Start bits
+        <input id="asyncStartBits" type="number" value="1" min="0" max="3" />
+      </label>
+      <label>Stop bits
+        <input id="asyncStopBits" type="number" value="1" min="0" max="3" />
+      </label>
+      <label>Parity bits (0 αν δεν υπάρχει)
+        <input id="asyncParityBits" type="number" value="1" min="0" max="2" />
+      </label>
+
+      <h3>Ρυθμός & φόρτος</h3>
+      <label>Ρυθμός μετάδοσης (baud / bps)
+        <input id="bitRate" type="number" value="9600" min="1" />
+      </label>
+      <label>Χαρακτήρες ανά δευτερόλεπτο (ωφέλιμο φορτίο)
+        <input id="charsPerSec" type="number" value="500" min="1" />
+      </label>
+    </div>
+
+    <div class="card">
+      <h2>Παράμετροι σύγχρονης</h2>
+      <label>Data bits ανά χαρακτήρα
+        <input id="syncDataBits" type="number" value="8" min="5" max="9" />
+      </label>
+      <label>Μέγεθος block (χαρακτήρες)
+        <input id="blockSize" type="number" value="64" min="1" />
+      </label>
+      <label>Sync bits στην αρχή block
+        <input id="syncHeaderBits" type="number" value="32" min="0" />
+      </label>
+      <label>Sync bits στο τέλος block
+        <input id="syncTrailerBits" type="number" value="0" min="0" />
+      </label>
+    </div>
+  </div>
+
+  <div style="margin-top: 20px;" class="card">
+    <div class="row">
+      <button id="calcBtn">Υπολογισμός αποδοτικότητας</button>
+      <span class="small">
+        Η σύγχρονη κάνει συγχρονισμό μία φορά ανά block, η ασύγχρονη σε κάθε χαρακτήρα.
+      </span>
+    </div>
+    <pre id="results"></pre>
+  </div>
+
+  <div style="margin-top: 20px;" class="card">
+    <h2>Ανάλυση με LLM / AI</h2>
+    <p class="small">
+      Το παρακάτω κουμπί θα στείλει τις παραμέτρους και τα αποτελέσματα σε ένα AI backend
+      (π.χ. /api/llm-analyze) για ερμηνεία. Προσαρμόζεις το endpoint και το payload όπως θες.
+    </p>
+    <div class="row">
+      <button id="aiExplainBtn" disabled>Ζήτα ανάλυση από AI</button>
+      <span class="small">Ενεργοποιείται μετά τον υπολογισμό.</span>
+    </div>
+    <textarea id="aiOutput" placeholder="Η απάντηση του AI θα εμφανιστεί εδώ..." readonly></textarea>
+  </div>
+
+  <script>
+    function computeAsyncEfficiency(params) {
+      const {
+        dataBits,
+        startBits,
+        stopBits,
+        parityBits,
+        bitRate,
+        charsPerSec
+      } = params;
+
+      const totalBitsPerChar = dataBits + startBits + stopBits + parityBits;
+      const efficiency = dataBits / totalBitsPerChar;
+
+      const requiredBitRate = charsPerSec * totalBitsPerChar;
+      const utilization = requiredBitRate / bitRate;
+
+      return {
+        totalBitsPerChar,
+        efficiency,
+        requiredBitRate,
+        utilization
+      };
+    }
+
+    function computeSyncEfficiency(params) {
+      const {
+        dataBits,
+        blockSize,
+        headerBits,
+        trailerBits,
+        bitRate,
+        charsPerSec
+      } = params;
+
+      const dataBitsTotal = dataBits * blockSize;
+      const overheadBits = headerBits + trailerBits;
+      const totalBitsPerBlock = dataBitsTotal + overheadBits;
+      const efficiency = dataBitsTotal / totalBitsPerBlock;
+
+      // Προσεγγιστικός υπολογισμός blocks/sec
+      const blocksPerSec = charsPerSec / blockSize;
+      const requiredBitRate = blocksPerSec * totalBitsPerBlock;
+      const utilization = requiredBitRate / bitRate;
+
+      return {
+        dataBitsTotal,
+        overheadBits,
+        totalBitsPerBlock,
+        efficiency,
+        requiredBitRate,
+        utilization
+      };
+    }
+
+    const calcBtn = document.getElementById("calcBtn");
+    const aiExplainBtn = document.getElementById("aiExplainBtn");
+    const resultsEl = document.getElementById("results");
+    const aiOutputEl = document.getElementById("aiOutput");
+
+    let lastCalcPayload = null;
+
+    calcBtn.addEventListener("click", () => {
+      const asyncDataBits = Number(document.getElementById("asyncDataBits").value);
+      const asyncStartBits = Number(document.getElementById("asyncStartBits").value);
+      const asyncStopBits = Number(document.getElementById("asyncStopBits").value);
+      const asyncParityBits = Number(document.getElementById("asyncParityBits").value);
+
+      const syncDataBits = Number(document.getElementById("syncDataBits").value);
+      const blockSize = Number(document.getElementById("blockSize").value);
+      const headerBits = Number(document.getElementById("syncHeaderBits").value);
+      const trailerBits = Number(document.getElementById("syncTrailerBits").value);
+
+      const bitRate = Number(document.getElementById("bitRate").value);
+      const charsPerSec = Number(document.getElementById("charsPerSec").value);
+
+      const asyncRes = computeAsyncEfficiency({
+        dataBits: asyncDataBits,
+        startBits: asyncStartBits,
+        stopBits: asyncStopBits,
+        parityBits: asyncParityBits,
+        bitRate,
+        charsPerSec
+      });
+
+      const syncRes = computeSyncEfficiency({
+        dataBits: syncDataBits,
+        blockSize,
+        headerBits,
+        trailerBits,
+        bitRate,
+        charsPerSec
+      });
+
+      lastCalcPayload = {
+        asyncParams: {
+          asyncDataBits,
+          asyncStartBits,
+          asyncStopBits,
+          asyncParityBits,
+          bitRate,
+          charsPerSec
+        },
+        syncParams: {
+          syncDataBits,
+          blockSize,
+          headerBits,
+          trailerBits,
+          bitRate,
+          charsPerSec
+        },
+        asyncRes,
+        syncRes
+      };
+
+      aiExplainBtn.disabled = false;
+
+      const lines = [];
+
+      lines.push("=== Ασύγχρονη μετάδοση ===");
+      lines.push(`Σύνολο bits ανά χαρακτήρα: ${asyncRes.totalBitsPerChar.toFixed(2)}`);
+      lines.push(`Αποδοτικότητα (ωφέλιμα/σύνολο): ${(asyncRes.efficiency * 100).toFixed(2)} %`);
+      lines.push(`Απαιτούμενος ρυθμός για ${charsPerSec} chars/s: ${asyncRes.requiredBitRate.toFixed(2)} bps`);
+      lines.push(`Χρήση διαθέσιμου καναλιού: ${(asyncRes.utilization * 100).toFixed(2)} %`);
+      lines.push("");
+
+      lines.push("=== Σύγχρονη μετάδοση ===");
+      lines.push(`Data bits ανά block: ${syncRes.dataBitsTotal}`);
+      lines.push(`Bits sync/overhead ανά block: ${syncRes.overheadBits}`);
+      lines.push(`Σύνολο bits ανά block: ${syncRes.totalBitsPerBlock}`);
+      lines.push(`Αποδοτικότητα (ωφέλιμα/σύνολο): ${(syncRes.efficiency * 100).toFixed(2)} %`);
+      lines.push(`Απαιτούμενος ρυθμός για ~${charsPerSec} chars/s: ${syncRes.requiredBitRate.toFixed(2)} bps`);
+      lines.push(`Χρήση διαθέσιμου καναλιού: ${(syncRes.utilization * 100).toFixed(2)} %`);
+      lines.push("");
+
+      if (syncRes.efficiency > asyncRes.efficiency) {
+        lines.push("Η σύγχρονη μετάδοση είναι πιο αποδοτική με τις τρέχουσες παραμέτρους.");
+      } else if (syncRes.efficiency < asyncRes.efficiency) {
+        lines.push("Η ασύγχρονη μετάδοση είναι πιο αποδοτική με τις τρέχουσες παραμέτρους (σπάνιο αλλά θεωρητικά δυνατό).");
+      } else {
+        lines.push("Και οι δύο τεχνικές έχουν ίδια αποδοτικότητα με τις τρέχουσες παραμέτρους.");
+      }
+
+      resultsEl.textContent = lines.join("\n");
+      aiOutputEl.value = "";
+    });
+
+    aiExplainBtn.addEventListener("click", async () => {
+      if (!lastCalcPayload) return;
+
+      aiOutputEl.value = "Ζητείται ανάλυση από το AI...";
+
+      // Προσαρμόζεις αυτό το fetch στο δικό σου backend / LLM endpoint
+      try {
+        const response = await fetch("/api/llm-analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            role: "student",
+            language: "el",
+            task: "explain_async_vs_sync_transmission",
+            theory_hint: `
+Εφαρμογή για ασύγχρονη μετάδοση δεν εκμεταλλεύεται με τον καλύτερο δυνατό τρόπο το κανάλι επικοινωνίας.
+Η απόδοση της σύγχρονης είναι σαφώς υψηλότερη, επειδή ο συγχρονισμός και αποσυγχρονισμός γίνεται μία φορά
+κατά την διάρκεια της μετάδοσης του block.
+Πλεονέκτημα της ασύγχρονης μετάδοσης είναι ότι υλοποιείται εύκολα με χαμηλού κόστους συσκευές, καθώς μάλιστα
+στις χαμηλές ταχύτητες η διαφορά στην αποδοτικότητα δεν γίνεται αντιληπτή.
+            `,
+            data: lastCalcPayload
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error("AI backend error: " + response.status);
+        }
+
+        const json = await response.json();
+        // περίμενε πεδίο "explanation" από το backend
+        aiOutputEl.value = json.explanation || JSON.stringify(json, null, 2);
+      } catch (err) {
+        aiOutputEl.value = "Σφάλμα κατά την κλήση του AI backend:\n" + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
